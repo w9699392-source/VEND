@@ -90,6 +90,8 @@ export interface LanguageOption {
 export interface SearchFilters {
   purpose: 'all' | PropertyPurpose;
   country: string;
+  regionName?: string;
+  regionCountries?: string[];
   keyword: string;
   type: 'all' | PropertyType;
   minPrice: string;

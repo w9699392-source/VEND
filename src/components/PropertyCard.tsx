@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Heart, ArrowRight, Video, Scale } from 'lucide-react';
 import type { PropertyListing } from '../types';
 import { useApp } from '../contexts/AppContext';
+import { resolveMediaUrl } from '../utils/media';
 
 interface PropertyCardProps {
   property: PropertyListing;
@@ -13,7 +14,7 @@ export const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
 
   const isFav = favorites.has(property.id);
   const isCompared = compareIds.includes(property.id);
-  const coverImg = !imgError && property.images?.[0] ? property.images[0] : '/images/hero.jpg';
+  const coverImg = resolveMediaUrl(!imgError && property.images?.[0] ? property.images[0] : '/images/hero.jpg');
 
   const typeKeyMap: Record<string, string> = {
     House: 'typeHouse',

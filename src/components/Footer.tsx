@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calculator, Compass, Globe, Home, Mail, PlusCircle, Scale, ShieldCheck, User } from 'lucide-react';
+import { Calculator, Compass, Download, Globe, Home, Mail, PlusCircle, Scale, ShieldCheck, User } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { CURRENCY_LIST, LANGUAGES, QUICK_COUNTRIES } from '../data/worldData';
 
@@ -251,6 +251,16 @@ export const Footer: React.FC = () => {
               <User className="w-3.5 h-3.5" />
               <span>{t('navAccount')}</span>
             </button>
+            {!(window as unknown as { __VENDOORA_STANDALONE__?: boolean }).__VENDOORA_STANDALONE__ && (
+              <a
+                href="/vendoora-complete.html"
+                download="VENDOORA-Complete.html"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-stone-900 hover:bg-emerald-800 border border-stone-700 text-xs font-semibold text-emerald-300 hover:text-white"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{t('downloadHtmlBtn')}</span>
+              </a>
+            )}
           </div>
         </div>
       </div>

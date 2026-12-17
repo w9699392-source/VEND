@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import type { PageRoute, PropertyInquiry, PropertyListing, SearchFilters, User } from '../types';
 import { LANGUAGES, translate, formatPropertyPrice } from '../data/worldData';
 import { SEED_LISTINGS } from '../data/seedListings';
-import { api } from '../utils/api';
+import { api, setApiAuthToken } from '../utils/api';
 
 const PREF_KEYS = {
   LANG: 'vendoora_lang_v2',
@@ -15,6 +15,8 @@ const PREF_KEYS = {
 const DEFAULT_FILTERS: SearchFilters = {
   purpose: 'all',
   country: '',
+  regionName: '',
+  regionCountries: [],
   keyword: '',
   type: 'all',
   minPrice: '',
@@ -247,12 +249,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     void refreshProperties();
     (async () => {
       try {
-        const res = await api.get<{ user: User | null }>('/api/auth/me');
+        const res = await api.get<{ user: User | null; token?: string | null }>('/api/auth/me');
+        setApiAuthToken(res.token || null);
         setUser(res.user);
         if (res.user) {
           await Promise.all([refreshInquiries(), refreshFavoritesForUser()]);
         }
       } catch {
+        setApiAuthToken(null);
         setUser(null);
       } finally {
         setAuthLoading(false);
@@ -262,7 +266,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const res = await api.post<{ user: User }>('/api/auth/login', { email, password });
+      const res = await api.post<{ user: User; token?: string }>('/api/auth/login', { email, password });
+      setApiAuthToken(res.token || null);
       setUser(res.user);
       await Promise.all([refreshInquiries(), refreshFavoritesForUser()]);
       return res.user;
@@ -272,7 +277,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const register = useCallback(
     async (payload: { name: string; email: string; phone: string; country: string; password: string }) => {
-      const res = await api.post<{ user: User }>('/api/auth/register', payload);
+      const res = await api.post<{ user: User; token?: string }>('/api/auth/register', payload);
+      setApiAuthToken(res.token || null);
       setUser(res.user);
       await Promise.all([refreshInquiries(), refreshFavoritesForUser()]);
       return res.user;
@@ -281,10 +287,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const logout = useCallback(async () => {
-    await api.post('/api/auth/logout');
-    setUser(null);
-    setInquiries([]);
-    showToast(t('toastLoggedOut'));
+    try {
+      await api.post('/api/auth/logout');
+    } finally {
+      setApiAuthToken(null);
+      setUser(null);
+      setInquiries([]);
+      showToast(t('toastLoggedOut'));
+    }
   }, [showToast, t]);
 
   const createProperty = useCallback(async (payload: Partial<PropertyListing>) => {

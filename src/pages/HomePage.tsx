@@ -3,6 +3,7 @@ import { ArrowRight, Globe, Search, ShieldCheck, Layers } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { GLOBAL_REGIONS, QUICK_COUNTRIES, WORLD_COUNTRIES } from '../data/worldData';
 import { PropertyCard } from '../components/PropertyCard';
+import { resolveMediaUrl } from '../utils/media';
 import type { PropertyPurpose, PropertyType } from '../types';
 
 export const HomePage: React.FC = () => {
@@ -16,14 +17,16 @@ export const HomePage: React.FC = () => {
   };
 
   const handleQuickCountry = (country: string) => {
-    setFilters((prev) => ({ ...prev, country }));
+    setFilters((prev) => ({ ...prev, country, regionName: '', regionCountries: [] }));
     navigate('explore');
   };
 
-  const handleRegionExplore = (countries: string[]) => {
+  const handleRegionExplore = (regionName: string, countries: string[]) => {
     setFilters((prev) => ({
       ...prev,
-      country: countries[0] || '',
+      country: '',
+      regionName,
+      regionCountries: countries,
       keyword: '',
     }));
     navigate('explore');
@@ -35,7 +38,7 @@ export const HomePage: React.FC = () => {
       <section className="relative bg-stone-950 text-white overflow-hidden">
         <div className="absolute inset-0">
           <img
-            src="/images/hero.jpg"
+            src={resolveMediaUrl('/images/hero.jpg')}
             alt="Global Architectural Real Estate"
             className="w-full h-full object-cover opacity-35"
           />
@@ -96,7 +99,14 @@ export const HomePage: React.FC = () => {
                   type="text"
                   list="homeCountriesList"
                   value={filters.country}
-                  onChange={(e) => setFilters((prev) => ({ ...prev, country: e.target.value }))}
+                  onChange={(e) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      country: e.target.value,
+                      regionName: '',
+                      regionCountries: [],
+                    }))
+                  }
                   placeholder={t('allCountriesPlaceholder')}
                   className="w-full px-3.5 py-2.5 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-emerald-800"
                 />
@@ -226,7 +236,7 @@ export const HomePage: React.FC = () => {
               <button
                 key={region.id}
                 type="button"
-                onClick={() => handleRegionExplore(region.countries)}
+                onClick={() => handleRegionExplore(region.name, region.countries)}
                 className="text-start p-5 rounded-xl border border-stone-200 bg-[#FAF9F6] hover:border-emerald-800 hover:bg-white transition-all flex flex-col cursor-pointer"
               >
                 <span className="text-xs font-bold text-emerald-800 tabular-nums mb-2">

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Globe2, RefreshCw, Ruler, Search, TrendingUp } from 'lucide-react';
+import { ArrowRight, Download, Globe2, RefreshCw, Ruler, Search, TrendingUp } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import {
   AREA_UNITS,
@@ -50,14 +50,26 @@ export const AboutPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-12">
-      <div className="max-w-3xl">
-        <p className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">
-          Real Estate Intelligence & Tools
-        </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-stone-900 mb-3">
-          {t('aboutTitle')}
-        </h1>
-        <p className="text-sm sm:text-base text-stone-600 leading-relaxed">{t('aboutSub')}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-3xl">
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">
+            Real Estate Intelligence & Tools
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-stone-900 mb-3">
+            {t('aboutTitle')}
+          </h1>
+          <p className="text-sm sm:text-base text-stone-600 leading-relaxed">{t('aboutSub')}</p>
+        </div>
+        {!(window as unknown as { __VENDOORA_STANDALONE__?: boolean }).__VENDOORA_STANDALONE__ && (
+          <a
+            href="/vendoora-complete.html"
+            download="VENDOORA-Complete.html"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-xs sm:text-sm font-bold shrink-0"
+          >
+            <Download className="w-4 h-4 text-emerald-400" />
+            <span>{t('downloadHtmlBtn')}</span>
+          </a>
+        )}
       </div>
 
       {/* Key Scale Metrics */}

@@ -8,6 +8,7 @@ import { AppProvider, useApp } from './contexts/AppContext';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { BottomBar } from './components/BottomBar';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Toast } from './components/Toast';
 import { HomePage } from './pages/HomePage';
 import { ExplorePage } from './pages/ExplorePage';
@@ -47,16 +48,18 @@ const PageRouter: React.FC = () => {
 
 export default function App() {
   return (
-    <AppProvider>
-      <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-stone-900">
-        <Header />
-        <main className="flex-1">
-          <PageRouter />
-        </main>
-        <Footer />
-        <BottomBar />
-        <Toast />
-      </div>
-    </AppProvider>
+    <ErrorBoundary>
+      <AppProvider>
+        <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-stone-900">
+          <Header />
+          <main className="flex-1">
+            <PageRouter />
+          </main>
+          <Footer />
+          <BottomBar />
+          <Toast />
+        </div>
+      </AppProvider>
+    </ErrorBoundary>
   );
 }

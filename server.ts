@@ -1,5 +1,6 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +13,20 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DATA_DIR = path.resolve(__dirname, 'data');
+function resolveWritableDataDir(): string {
+  const preferred = path.resolve(__dirname, 'data');
+  try {
+    fs.mkdirSync(preferred, { recursive: true });
+    fs.accessSync(preferred, fs.constants.W_OK);
+    return preferred;
+  } catch {
+    const fallback = path.resolve(os.tmpdir(), 'vendoora-data');
+    fs.mkdirSync(fallback, { recursive: true });
+    return fallback;
+  }
+}
+
+const DATA_DIR = resolveWritableDataDir();
 const DB_FILE = path.resolve(DATA_DIR, 'vendoora-store.json');
 if (!DB_FILE.startsWith(DATA_DIR + path.sep)) {
   throw new Error('Invalid database file path confinement');
@@ -57,7 +71,6 @@ function loadStore(): StoreData {
     const raw = fs.readFileSync(DB_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Partial<StoreData>;
     const existingProps = Array.isArray(parsed.properties) ? parsed.properties : [];
-    // Ensure catalog listings exist without duplicating user edits
     const existingIds = new Set(existingProps.map((p) => p.id));
     const missingSeeds = SEED_LISTINGS.filter((s) => !existingIds.has(s.id));
     return {
@@ -172,9 +185,18 @@ interface AuthedRequest extends Request {
   authUser?: StoredUser;
 }
 
-function getAuthenticatedUser(req: Request): StoredUser | undefined {
+function extractRequestToken(req: Request): string | null {
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer) return bearer;
+  }
   const cookies = parseCookies(req.headers.cookie);
-  const token = cookies[COOKIE_NAME];
+  return cookies[COOKIE_NAME] || null;
+}
+
+function getAuthenticatedUser(req: Request): StoredUser | undefined {
+  const token = extractRequestToken(req);
   if (!token) return undefined;
   const uid = verifyToken(token);
   if (!uid) return undefined;
@@ -188,10 +210,23 @@ function verifyMutationOriginAndHeader(req: Request, res: Response, next: NextFu
   }
   const origin = req.headers.origin;
   if (origin) {
-    const host = (req.headers['x-forwarded-host'] || req.headers.host || '').toString().split(',')[0].trim();
     try {
-      const originHost = new URL(origin).host;
-      if (host && originHost !== host) {
+      const originHost = new URL(origin).host.toLowerCase();
+      const candidateHosts = [
+        req.headers['x-forwarded-host'],
+        req.headers.host,
+        process.env.APP_URL ? new URL(process.env.APP_URL).host : '',
+      ]
+        .filter(Boolean)
+        .map((v) => String(v).split(',')[0].trim().toLowerCase());
+
+      const isSameOrigin = candidateHosts.includes(originHost);
+      const isAllowedCloudHost =
+        originHost.endsWith('.run.app') ||
+        originHost.startsWith('localhost') ||
+        originHost.startsWith('127.0.0.1');
+
+      if (!isSameOrigin && !isAllowedCloudHost) {
         res.status(403).json({ error: 'Origin mismatch' });
         return;
       }
@@ -225,7 +260,7 @@ function sanitizeUser(u: StoredUser) {
 }
 
 function isSafeMediaUrl(url: unknown): url is string {
-  if (typeof url !== 'string' || url.length === 0 || url.length > 900_000) return false;
+  if (typeof url !== 'string' || url.length === 0 || url.length > 1_500_000) return false;
   if (url.startsWith('/images/')) return true;
   if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(url)) return true;
   try {
@@ -247,12 +282,17 @@ const VALID_TYPES = new Set<PropertyType>(['House', 'Apartment', 'Plot', 'Commer
 async function startServer() {
   const app = express();
   app.set('trust proxy', true);
-  app.use(express.json({ limit: '6mb' }));
+  app.use(express.json({ limit: '10mb' }));
 
   // Auth routes
   app.get('/api/auth/me', (req: Request, res: Response) => {
     const user = getAuthenticatedUser(req);
-    res.json({ user: user ? sanitizeUser(user) : null });
+    if (!user) {
+      res.json({ user: null, token: null });
+      return;
+    }
+    const token = extractRequestToken(req) || signToken(user.id);
+    res.json({ user: sanitizeUser(user), token });
   });
 
   app.post('/api/auth/register', verifyMutationOriginAndHeader, async (req: Request, res: Response) => {
@@ -289,7 +329,7 @@ async function startServer() {
 
     const token = signToken(newUser.id);
     setSessionCookie(req, res, token);
-    res.status(201).json({ user: sanitizeUser(newUser) });
+    res.status(201).json({ user: sanitizeUser(newUser), token });
   });
 
   app.post('/api/auth/login', verifyMutationOriginAndHeader, (req: Request, res: Response) => {
@@ -302,7 +342,7 @@ async function startServer() {
     }
     const token = signToken(user.id);
     setSessionCookie(req, res, token);
-    res.json({ user: sanitizeUser(user) });
+    res.json({ user: sanitizeUser(user), token });
   });
 
   app.post('/api/auth/logout', verifyMutationOriginAndHeader, (req: Request, res: Response) => {

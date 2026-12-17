@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { LayoutGrid, List, RotateCcw, Search, SlidersHorizontal, Video } from 'lucide-react';
+import { LayoutGrid, List, RotateCcw, Search, SlidersHorizontal, Video, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { FX_TO_USD, QUICK_COUNTRIES, WORLD_COUNTRIES } from '../data/worldData';
 import { PropertyCard } from '../components/PropertyCard';
+import { resolveMediaUrl } from '../utils/media';
 import type { PropertyPurpose, PropertyType } from '../types';
 
 export const ExplorePage: React.FC = () => {
@@ -36,7 +37,10 @@ export const ExplorePage: React.FC = () => {
 
     const list = properties.filter((item) => {
       if (filters.purpose !== 'all' && item.purpose !== filters.purpose) return false;
-      if (filters.country && !item.country.toLowerCase().includes(filters.country.toLowerCase())) {
+      if (filters.regionCountries && filters.regionCountries.length > 0) {
+        const lowerSet = filters.regionCountries.map((c) => c.toLowerCase());
+        if (!lowerSet.includes(item.country.toLowerCase())) return false;
+      } else if (filters.country && !item.country.toLowerCase().includes(filters.country.toLowerCase())) {
         return false;
       }
       if (filters.type !== 'all' && item.type !== filters.type) return false;
@@ -125,7 +129,14 @@ export const ExplorePage: React.FC = () => {
               type="text"
               list="exploreCountriesList"
               value={filters.country}
-              onChange={(e) => setFilters((prev) => ({ ...prev, country: e.target.value }))}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  country: e.target.value,
+                  regionName: '',
+                  regionCountries: [],
+                }))
+              }
               placeholder={t('allCountriesPlaceholder')}
               className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:border-emerald-800"
             />
@@ -249,14 +260,36 @@ export const ExplorePage: React.FC = () => {
           <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 shrink-0 me-1">
             {t('quickCountries')}
           </span>
+          {filters.regionName && (
+            <button
+              type="button"
+              onClick={() =>
+                setFilters((prev) => ({ ...prev, regionName: '', regionCountries: [] }))
+              }
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold shrink-0 bg-stone-900 text-white cursor-pointer"
+            >
+              <span>
+                {t('activeRegion')}: {filters.regionName}
+              </span>
+              <X className="w-3 h-3" />
+            </button>
+          )}
           {QUICK_COUNTRIES.map((c) => {
             const val = c === 'All' ? '' : c;
-            const active = filters.country.toLowerCase() === val.toLowerCase();
+            const active =
+              !filters.regionName && filters.country.toLowerCase() === val.toLowerCase();
             return (
               <button
                 key={c}
                 type="button"
-                onClick={() => setFilters((prev) => ({ ...prev, country: val }))}
+                onClick={() =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    country: val,
+                    regionName: '',
+                    regionCountries: [],
+                  }))
+                }
                 className={`px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 border cursor-pointer transition-colors ${
                   active
                     ? 'bg-emerald-800 text-white border-emerald-800'
@@ -267,6 +300,90 @@ export const ExplorePage: React.FC = () => {
               </button>
             );
           })}
+        </div>
+
+        <div className="pt-3 border-t border-stone-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 shrink-0 me-1">
+            {t('presetsTitle')}
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              setFilters((prev) => ({
+                ...prev,
+                purpose: 'buy',
+                type: 'House',
+                minBeds: 3,
+                videoOnly: false,
+                maxPrice: '',
+              }))
+            }
+            className="px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 border border-stone-200 bg-white hover:border-emerald-800 text-stone-700 cursor-pointer"
+          >
+            {t('presetVillas')}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setFilters((prev) => ({
+                ...prev,
+                purpose: 'rent',
+                type: 'all',
+                minBeds: 0,
+                maxPrice: '',
+              }))
+            }
+            className="px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 border border-stone-200 bg-white hover:border-emerald-800 text-stone-700 cursor-pointer"
+          >
+            {t('presetRentals')}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setFilters((prev) => ({
+                ...prev,
+                videoOnly: !prev.videoOnly,
+              }))
+            }
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 border cursor-pointer ${
+              filters.videoOnly
+                ? 'bg-emerald-800 text-white border-emerald-800'
+                : 'border-stone-200 bg-white hover:border-emerald-800 text-stone-700'
+            }`}
+          >
+            {t('presetVideo')}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setFilters((prev) => ({
+                ...prev,
+                purpose: 'all',
+                type: 'Commercial',
+                minBeds: 0,
+                maxPrice: '',
+              }))
+            }
+            className="px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 border border-stone-200 bg-white hover:border-emerald-800 text-stone-700 cursor-pointer"
+          >
+            {t('presetCommercial')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const convertedCap = Math.round(300_000 / (FX_TO_USD[currency] || 1));
+              setFilters((prev) => ({
+                ...prev,
+                purpose: 'buy',
+                minPrice: '',
+                maxPrice: String(convertedCap),
+                sort: 'price-asc',
+              }));
+            }}
+            className="px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 border border-stone-200 bg-white hover:border-emerald-800 text-stone-700 cursor-pointer"
+          >
+            {t('presetUnder300k')}
+          </button>
         </div>
       </div>
 
@@ -320,7 +437,7 @@ export const ExplorePage: React.FC = () => {
               >
                 <div className="flex items-start gap-4 min-w-0">
                   <img
-                    src={item.images?.[0] || '/images/hero.jpg'}
+                    src={resolveMediaUrl(item.images?.[0])}
                     alt={item.title}
                     className="w-28 h-20 rounded-lg object-cover border border-stone-200 shrink-0"
                   />

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Edit3, Eye, Heart, Inbox, LogOut, Plus, Trash2, Building2 } from 'lucide-react';
+import { Copy, Edit3, Eye, Heart, Inbox, LogOut, Plus, Trash2, Building2 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { AuthGateCard } from '../components/AuthGateCard';
 import { PropertyCard } from '../components/PropertyCard';
+import { resolveMediaUrl } from '../utils/media';
 
 export const AccountPage: React.FC = () => {
   const {
@@ -107,6 +108,37 @@ export const AccountPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Quick Portfolio Summary Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-white rounded-xl border border-stone-200 p-4 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-stone-500">{t('myListingsBtn')}</p>
+                <p className="text-2xl font-extrabold text-stone-900 tabular-nums mt-0.5">
+                  {myListings.length}
+                </p>
+              </div>
+              <Building2 className="w-6 h-6 text-emerald-800" />
+            </div>
+            <div className="bg-white rounded-xl border border-stone-200 p-4 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-stone-500">{t('inquiriesBtn')}</p>
+                <p className="text-2xl font-extrabold text-stone-900 tabular-nums mt-0.5">
+                  {inquiries.length}
+                </p>
+              </div>
+              <Inbox className="w-6 h-6 text-emerald-800" />
+            </div>
+            <div className="bg-white rounded-xl border border-stone-200 p-4 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-semibold text-stone-500">{t('resultsSaved')}</p>
+                <p className="text-2xl font-extrabold text-stone-900 tabular-nums mt-0.5">
+                  {savedListings.length}
+                </p>
+              </div>
+              <Heart className="w-6 h-6 text-rose-600" />
+            </div>
+          </div>
+
           {/* Dashboard Tabs */}
           <div className="flex flex-wrap gap-2 border-b border-stone-200 pb-3">
             <button
@@ -187,7 +219,7 @@ export const AccountPage: React.FC = () => {
                       >
                         <div className="flex items-start gap-4 min-w-0">
                           <img
-                            src={item.images?.[0] || '/images/hero.jpg'}
+                            src={resolveMediaUrl(item.images?.[0])}
                             alt={item.title}
                             className="w-24 h-20 rounded-lg object-cover border border-stone-200 shrink-0"
                           />
@@ -281,9 +313,23 @@ export const AccountPage: React.FC = () => {
                         {new Date(inq.createdAt).toLocaleDateString()}
                       </span>
                     </div>
-                    <p className="text-sm font-bold text-stone-900">
-                      {inq.senderName} · <span className="font-normal text-stone-600">{inq.senderContact}</span>
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-bold text-stone-900">
+                        {inq.senderName} ·{' '}
+                        <span className="font-normal text-stone-600">{inq.senderContact}</span>
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(inq.senderContact);
+                          showToast(t('toastCopied'));
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-stone-200 bg-[#FAF9F6] hover:bg-stone-100 text-[11px] font-semibold text-stone-700 cursor-pointer"
+                      >
+                        <Copy className="w-3 h-3" />
+                        <span>Copy Contact</span>
+                      </button>
+                    </div>
                     <p className="text-sm text-stone-700 leading-relaxed">{inq.message}</p>
                   </div>
                 ))

@@ -46,7 +46,7 @@ export async function getVideoUrlFromIndexedDB(key: string): Promise<string | nu
   }
 }
 
-export function compressImageFile(file: File, maxDim = 1080, quality = 0.78): Promise<string> {
+export function compressImageFile(file: File, maxDim = 960, quality = 0.72): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -79,4 +79,15 @@ export function compressImageFile(file: File, maxDim = 1080, quality = 0.78): Pr
     reader.onerror = () => reject(new Error('Failed to read file'));
     reader.readAsDataURL(file);
   });
+}
+
+export function resolveMediaUrl(src?: string): string {
+  const path = src || '/images/hero.jpg';
+  const embedded = (
+    window as unknown as { __VENDOORA_IMAGES__?: Record<string, string> }
+  ).__VENDOORA_IMAGES__;
+  if (embedded && embedded[path]) {
+    return embedded[path];
+  }
+  return path;
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, Check, Scale, Trash2, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
+import { resolveMediaUrl } from '../utils/media';
 
 export const ComparePage: React.FC = () => {
   const { properties, compareIds, toggleCompare, clearCompare, navigate, formatPrice, t } = useApp();
@@ -77,7 +78,7 @@ export const ComparePage: React.FC = () => {
                   <th key={item.id} className="p-4 text-start align-top min-w-[220px]">
                     <div className="relative rounded-lg overflow-hidden aspect-[16/10] bg-stone-100 mb-3 border border-stone-200">
                       <img
-                        src={item.images?.[0] || '/images/hero.jpg'}
+                        src={resolveMediaUrl(item.images?.[0])}
                         alt={item.title}
                         className="w-full h-full object-cover"
                       />
